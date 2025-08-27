@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="Blocks.js"></script>
+    <script src="Tank.js"></script>
+    <style>
+        .game-canvas {
+            display: block;
+            margin: 100px auto;
+            box-shadow: 5px 5px 5px #fafafa, -2px -2px 2px #efefef;
+            cursor: pointer;
+            background: black;
+        }
+
+        .startGame {
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas class="game-canvas" width="600px" height="400px">
+        <p>dsada</p>
+        <div class="startGame">
+            <a class="restart">重新开始</a>
+        </div>
+    </canvas>
+</body>
+<script>
+    // import Blocks from './Blocks.js';
+    // import Tank from './Tank.js';
+    // import MyTank from './Mytank.js';
+
+    const canvas = document.getElementsByClassName('game-canvas')[0];
+    const ctx = canvas.getContext('2d');
+    var scoll = 370; //进去界面滚轮height
+    const fps = 50; // 目标帧率
+    var fpsInterval = 1000 / fps; // 每帧的时间间隔
+    var last = new Date().getTime();// 上一帧的时间
+
+    //双缓冲，创建以一个canvas，双根新
+    const backgroundBuffer = document.createElement('canvas');
+    backgroundBuffer.width = canvas.width;
+    backgroundBuffer.height = canvas.height;
+    const bgCtx = backgroundBuffer.getContext('2d');
+    bgCtx.fillStyle = 'black';
+    bgCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+    //drawText('I-        00  HI-   20000',300,300)
+    menu();
+    // const myTank1 = new MyTank();
+    // console.log(myTank1);
+
+    /*初始界面*/
+    function menu() {
+        let requestId;
+        console.log('动画启动');
+        menuAnimation()
+
+        document.addEventListener('keydown', function handleKeyDown(e) {
+            switch (event.keyCode) {
+                case 74: //按键j
+                    console.log('我按了j')
+                    document.removeEventListener('keydown', handleKeyDown)
+                    stopmenuAnimation();
+                    gameStart();
+                    break;
+            }
+        })
+
+    }
+
+    /*初始界面的滚动特效*/
+    function menuAnimation() {
+        var now = new Date().getTime(); // 当前帧的时间
+        var elapsed = now - last; // 两帧之间的时间差
+        console.log('动画启动');
+
+
+        if (elapsed > fpsInterval) {
+            if (scoll > 0) {
+                bgCtx.clearRect(0, 0, canvas.width, canvas.height);
+                drawPic('ziyuan\\kaishi.png', 50, scoll + 50, 500, 150)
+                drawPic('ziyuan\\tank_right.png', 260, scoll + 230, 20, 20)
+                drawPic('ziyuan\\kaishi2.png', 205, scoll + 260, 200, 30)
+                drawText('start', 280, scoll + 250);
+                drawText('  I-                  00                 HI - 20000', 20, scoll + 30);
+                drawText(' ©  2025  开始请按num1键', 110, scoll + 320);
+                drawText('第一款坦了个坦克', 180, scoll + 350)
+                scoll = scoll - 2;
+                last = now - (elapsed % fpsInterval);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(backgroundBuffer, 0, 0)
+
+            }
+            else {
+                //cancelAnimationFrame(requestId)
+                console.log('只运行一次');
+                return;
+            }
+        }
+        requestId = requestAnimationFrame(menuAnimation);
+    }
+    //停止动画
+    function stopmenuAnimation() {
+        if (requestId) {
+            cancelAnimationFrame(requestId);
+            console.log('动画已停止')
+        }
+    }
+
+    /* 游戏开始关卡*/
+    let level = 0;
+    function gameStart() {
+        bgCtx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawText('level  ' + level, 250, 220);
+        ctx.drawImage(backgroundBuffer, 0, 0);
+        setTimeout(() => startAnimation(), 3000);
+        //按j键跳转 
+    }
+    //游戏正式开始
+    function startAnimation() {
+        bgCtx.fillStyle = 'gray';
+        bgCtx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(backgroundBuffer, 0, 0)
+        init_Map();
+        init_Mytank();
+
+        gameLoop();
+
+    }
+
+    //const blocks1 = new Blocks(1,'ziyuan\images\tile.png',1,1,0,0,16,16,200,200,16,16)
+    //10关
+    const map3D = [
+        [
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1],
+            [0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [2, 2, 1, 1, 0, 0, 0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 2, 2],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 3, 3, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 2, 2],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 3, 3, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 3, 3, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 3, 3, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1],
+            [0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1],
+            [0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1],
+            [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        ]
+    ]
+
+    /*地图更新*/
+    var block_pic = new Image();
+
+    block_pic.src = 'ziyuan\\images\\tile.png';
+    function init_Map() {
+        var map = map3D[level];
+        var blockArray = new Array(26).fill().map(() => new Array(26).fill(0))
+        bgCtx.clearRect(40, 5, canvas.width - 240, canvas.height - 10);
+        ctx.clearRect(40, 5, canvas.width - 240, canvas.height - 10);
+
+        //bgCtx.drawImage(img2,50,50)
+        for (var i = 0; i < 26; i++) {
+            for (var j = 0; j < 26; j++) {
+                switch (map[i][j]) {
+                    case 0:
+                        blockArray[i][j] = null;
+                        bgCtx.fillStyle = 'black';
+                        bgCtx.fillRect(40 + j * 15, 5 + i * 15, 15, 15);
+                        break;
+                    case 1:
+                        blockArray[i][j] = new Blocks(1, 1, 1);
+
+                        bgCtx.drawImage(block_pic, 0, 0, 16, 16, j * 15 + 40, 5 + i * 15, 15, 15);
+                        //ctx.drawImage(img2,50+i*5,50+j*5)
+                        break;
+
+                    case 2:
+                        blockArray[i][j] = new Blocks(2, 1, 2);
+
+                        bgCtx.drawImage(block_pic, 32, 0, 16, 16, 40 + j * 15, 5 + i * 15, 15, 15);
+                        break;
+                    case 3:
+                        blockArray[i][j] = new Blocks(0, 1, 200);
+
+                        bgCtx.drawImage(block_pic, 64, 0, 16, 16, 40 + j * 15, 5 + i * 15, 15, 15);
+                        break;
+                    case 4:
+                        blockArray[i][j] = new Blocks(0, 1, 200);
+                        bgCtx.drawImage(block_pic, 96, 0, 16, 16, 40 + j * 15, 5 + i * 15, 15, 15);
+                        break;
+                    default:
+                        console.log('未知地图块')
+                }
+            }
+        }
+        ctx.drawImage(backgroundBuffer, 0, 0);
+
+        console.log('我的地图去哪了')
+    }
+    const myTank1 = new MyTank();
+    myTank1.setLife(3);
+    myTank1.setBlood(1);
+    myTank1.setSpeed(5);
+    console.log(myTank1);
+    var tankAll = new Image();
+    tankAll.src = 'ziyuan/images/tankAll.png'
+    /*坦克更新*/
+
+    function init_Mytank() {
+        //bgCtx.drawImage(tankAll,0,32,32,32,175,350,30,30)
+
+        bgCtx.drawImage(tankAll, 0 + myTank1.getDirection() * 32, 32, 32, 32, myTank1.getX() * 15 + 40, myTank1.getY() * 15 + 5, 30, 30)
+        console.log('我的坦克去哪了')
+        ctx.drawImage(backgroundBuffer, 0, 0);
+    }
+
+    let distance = 0; //自己坦克位移距离
+   
+    //我的坦克键盘监听事件
+    /*游戏循环*/
+
+    function gameLoop() {
+        let pressTimeer;
+        let KeyPressed =false;
+      
+         document.addEventListener('keydown', function handleKeyDown(e) {
+            // if (!KeyPressed) {
+            //     KeyPressed = true;
+             //   pressTimeer = setTimeout(function () {
+                    switch (e.keyCode) {
+                        case 87: //按键w
+                           
+                            myTank1.setDirection(0);
+                            distance = distance + myTank1.getSpeed();
+                           console.log(distance)
+                            if (distance > 15) {     
+                               bgCtx.clearRect(myTank1.getX() * 15 + 40, myTank1.getY() * 15 + 5, 30, 30)
+                               ctx.clearRect(myTank1.getX() * 15 + 40, myTank1.getY() * 15 + 5, 30, 30) 
+                               //ctx.drawImage(backgroundBuffer,0,0);  
+                              // ctx.drawImage(backgroundBuffer,0,0); 
+                               console.log('删除画布前'+myTank1.getY())        
+                               if(myTank1.getY()>0){
+                                myTank1.setY(myTank1.getY()-1)
+                               }
+                               console.log('删除画布后'+myTank1.getY())    
+                               distance= distance %15;
+                               //ctx.clearRect(myTank1.getX() * 15 + 40, myTank1.getY() * 15 + 20, 30, 30)
+                               //bgCtx.clearRect(myTank1.getX() * 15 + 40, myTank1.getY() * 15 + 20, 30, 30)
+                               //ctx.drawImage(backgroundBuffer,0,0); 
+                               init_Mytank();
+                            }
+                            break;
+                        case 83: //按键s
+                            myTank1.setDirection(1);
+                            distance = distance + myTank1.getSpeed();
+                            if (distance > 15) {
+                                bgCtx.clearRect(myTank1.getX() * 15 + 40, myTank1.getY() * 15 + 5, 30, 30)
+                                ctx.clearRect(myTank1.getX() * 15 + 40, myTank1.getY() * 15 + 5, 30, 30) 
+                                if(myTank1.getY()<24){
+                                    myTank1.setY(myTank1.getY() + 1);
+                                }
+                                distance=distance - 15;
+                                init_Mytank();
+                            }
+                            break;
+                        case 65: //按键a
+                            console.log('我按了A键')
+                            myTank1.setDirection(2);
+                            distance = distance + myTank1.getSpeed();
+                            if (distance > 15) {
+                                bgCtx.clearRect(myTank1.getX() * 15 + 40, myTank1.getY() * 15 + 5, 30, 30)
+                                ctx.clearRect(myTank1.getX() * 15 + 40, myTank1.getY() * 15 + 5, 30, 30)
+                                if(myTank1.getX()>0){
+                                    myTank1.setX(myTank1.getX() - 1);
+                                }
+                                distance=distance - 15;
+                                init_Mytank();
+                            }
+                            break;
+                        case 68: //按键d
+                            console.log('我按了D键')
+                            myTank1.setDirection(3);
+                            distance = distance + myTank1.getSpeed();
+                            if (distance > 15) {
+                                bgCtx.clearRect(myTank1.getX() * 15 + 40, myTank1.getY() * 15 + 5, 30, 30)
+                                ctx.clearRect(myTank1.getX() * 15 + 40, myTank1.getY() * 15 + 5, 30, 30)
+                                if(myTank1.getX()<24){
+                                      myTank1.setX(myTank1.getX() + 1);
+                                }
+                                distance=distance - 15;
+                                init_Mytank();
+                            }
+                            break;
+                    }
+                }, 200)
+            //}
+           // document.removeEventListener('keyup',handleKeyDown)
+        //});
+        document.addEventListener('keyup',function handleKeyUp(e){
+            //清除计数器
+            clearTimeout(pressTimeer);
+            KeyPressed =false;
+        });
+        }
+        
+
+        console.log('开始游戏循环')
+        //重新绘制
+        var now = new Date().getTime(); // 当前帧的时间
+        var elapsed = now - last; // 两帧之间的时间差
+        if (elapsed > fpsInterval) {
+            last = now - (elapsed % fpsInterval);// 更新上一帧的时间
+
+            //init_Mytank();
+            // if(distance>15){
+            //     switch (myTank1.getDirection){
+            //         case 0:
+            //             bgCtx.clearRect(getX()*15+40,myTank1.getY()*15+5,30,30)
+            //             myTank1.setY(myTank1.getY()-1) 
+            //             init_Mytank()
+            //             distance-15;
+            //             break;
+            //         case 1:
+            //             bgCtx.clearRect(getX()*15+40,myTank1.getY()*15+5,30,30)
+            //             myTank1.setY(myTank1.getY()+1) 
+            //             init_Mytank()
+            //             distance-15;
+            //             break;
+            //         case 2:
+            //             bgCtx.clearRect(getX()*15+40,myTank1.getY()*15+5,30,30)
+            //             myTank1.setY(myTank1.getX()-1) 
+            //             init_Mytank()
+            //             distance-15;
+            //             break;
+            //         case 3:
+            //         bgCtx.clearRect(getX()*15+40,myTank1.getY()*15+5,30,30)
+            //             myTank1.setY(myTank1.getX()-1) 
+            //             init_Mytank()
+            //             distance-15;
+            //             break;
+
+            //     }
+            //}
+        //继续循环
+        
+        requestAnimationFrame(gameLoop);
+    }
+
+    // requestAnimationFrame(gameLoop);
+
+    /*游戏更新内容状态*/
+    function updateGame() { }
+
+
+    /*
+    绘制图片
+    pic_path 图片路径
+    x,y 图片放置位置
+    dx dy 缩放后大小
+    */
+
+    function drawPic(pic_path, x, y, dx, dy) {
+        var img = new Image();
+        img.src = pic_path;
+        //img.crossOrigin='*';
+        // img.onload = function(){ 
+
+        //     bgCtx.drawImage(img,x,y,dx,dy)
+        // ctx.drawImage(img,x,y,dx,dy)
+        // }
+        bgCtx.drawImage(img, x, y, dx, dy)
+    }
+
+
+    /*绘制文字
+    */
+    function drawText(text_content, x, y) {
+        bgCtx.font = '30px Liberation Mono';
+        bgCtx.fillStyle = 'white';
+        bgCtx.fillText(text_content, x, y);
+
+    }
+
+
+
+</script>
+
+</html>
